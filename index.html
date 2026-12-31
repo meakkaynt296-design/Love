@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Для тебя, Аяла</title>
+<meta name="claude:search" content="Открытка для Аялы: переливающееся сердце из слов «я люблю тебя» превращается в ёлку с золотой гирляндой, снизу переливается её имя. Нажмите, чтобы открыть.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>html,body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;caret-color:transparent;margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer}</style>
+</head><body>
+<canvas id="c" role="img" aria-label="Ёлка и сердце из слов «я люблю тебя». Аяла"></canvas>
+<script>
+const NAME="Аяла";
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand()}
+const W=390,H=760,cv=document.getElementById('c'),g=cv.getContext('2d'),TXT="я люблю тебя ";
+let S=1,t0=null;
+function size(){const d=Math.min(devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;S=Math.min(cv.width/W,cv.height/H)}
+addEventListener('resize',size);size();
+const clamp=v=>v<0?0:v>1?1:v,ease=v=>{v=clamp(v);return v*v*(3-2*v)},lerp=(a,b,k)=>a+(b-a)*k;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const inHeart=(x,y)=>{const a=x*x+y*y-1;return a*a*a-x*x*y*y*y<=0};
+const HEART=[];for(let row=0,y=1.3;y>-1.05;y-=.078,row++){let i=row*4;for(let x=-1.2;x<=1.2;x+=.056)if(inHeart(x,y))HEART.push({x,y,ch:TXT[i++%TXT.length]})}
+const P=[];const TOP=130,BOT=540;
+for(let y=TOP,row=0;y<BOT;y+=6.4,row++){
+  const p=(y-TOP)/(BOT-TOP),f=(p*7)%1,half=(8+p*148)*(.5+.58*Math.pow(f,.7));
+  for(let x=-half,i=0;x<=half;x+=4.7,i++){
+    let hx,hy;do{hx=rnd()*2.6-1.3;hy=rnd()*2.4-1.1}while(!inHeart(hx,hy));
+    const edge=Math.abs(x)/half,snow=f>.68&&rnd()<.55;
+    P.push({x:195+x+rnd()*2-1,y:y+Math.abs(x)*.07+rnd()*3,sx:195+hx*105,sy:315-hy*105,
+      ch:TXT[(row*5+i)%TXT.length],c:snow?3:(f<.28?0:(edge>.75||rnd()<.5?2:1)),d:p*1.3+rnd()*.5,ph:rnd()*6.28})}}
+const COL=['#0b5a45','#178f6c','#35d6a2','#e6fff6','#ffd879'],sprites={};
+function glyph(ch,c){const k=ch+c;let s=sprites[k];if(!s){s=sprites[k]=document.createElement('canvas');s.width=s.height=24;
+  const q=s.getContext('2d');q.font='bold 20px monospace';q.textAlign='center';q.textBaseline='middle';q.fillStyle=COL[c];q.fillText(ch,12,12)}return s}
+// переливающееся сердце из слов
+function heart(cx,cy,r,a,t){if(a<=0||r<=0)return;g.save();g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';
+  g.font=`bold ${r*.088}px monospace`;
+  if(r<40){g.shadowColor='#ff2d60';g.shadowBlur=14*S;g.fillStyle='#c4164a';
+    g.beginPath();g.moveTo(cx,cy+r);g.bezierCurveTo(cx-r*1.7,cy-r*.1,cx-r*.9,cy-r*1.35,cx,cy-r*.45);
+    g.bezierCurveTo(cx+r*.9,cy-r*1.35,cx+r*1.7,cy-r*.1,cx,cy+r);g.fill();g.shadowBlur=0;g.font=`bold ${r*.2}px monospace`}
+  for(let i=0;i<HEART.length;i++){const h=HEART[i];const w=.5+.5*Math.sin(t*2.4-(h.x*2.6-h.y*2.2));
+    g.fillStyle=`hsl(${338+w*14},100%,${40+w*w*w*48}%)`;g.fillText(h.ch,cx+h.x*r,cy-h.y*r)}
+  g.restore()}
+// переливающийся текст
+function shimmer(text,y,size,a,t){g.save();g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';
+  const m=((t*.45)%1)*600-100,q=g.createLinearGradient(m-200,0,m+400,0);
+  ['#ff3d68','#ff8fab','#fff','#ff8fab','#ff3d68'].forEach((c,i)=>q.addColorStop(i/4,c));
+  g.fillStyle=q;g.shadowColor='#ff2d60';g.shadowBlur=18*S;g.font=`bold ${size}px system-ui,sans-serif`;g.fillText(text,195,y);g.restore()}
+const spiral=u=>{const y=lerp(525,118,u),r=(y-TOP)/(BOT-TOP)*150+6,a=u*Math.PI*7;return[195+Math.sin(a)*r,y+Math.cos(a)*r*.12,Math.cos(a)]};
+function glow(x,y,r){const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(255,248,220,1)');q.addColorStop(1,'rgba(255,170,40,0)');
+  g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function garland(k,t){if(!k)return;g.save();g.globalCompositeOperation='lighter';
+  for(let i=0;i<=420*k;i++){const[x,y,z]=spiral(i/420);g.globalAlpha=(z>0?.9:.2)*(.6+.4*Math.sin(i*1.7+t*5));
+    g.fillStyle=i%5?'#ffb83d':'#fff3c4';g.beginPath();g.arc(x+Math.sin(i*9.1)*2,y+Math.cos(i*5.3)*2,i%11?1.3:2.3,0,7);g.fill()}
+  if(k<1){g.globalAlpha=1;const[x,y]=spiral(k);glow(x,y,16)}g.restore()}
+const CODE=['const name = "Аяла"','const words = "я люблю тебя"','const heart = fill(words)','const fir = grow(heart)','for (const branch of fir) {','  await branch.unfold()','}','const light = fir.glow()','light.spiralTo(fir.top)','heart.shine()','return heart.wish(name)'];
+const AT=[0,1,2,3.6,4.6,5.4,6.6,7.4,8,12,13.4];
+function code(t,a){if(a<=0)return;let n=0;AT.forEach((v,i)=>{if(t>=v)n=i});
+  g.save();g.globalAlpha=a;g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#0c0d11';g.fillRect(35,590,320,126);
+  ['#c4544e','#c9a23c','#3f9b5a'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(50+i*13,604,4,0,7);g.fill()});
+  g.font='11px monospace';g.fillStyle='#667';g.fillText('wish.ts',95,608);
+  const first=Math.max(0,Math.min(n-2,CODE.length-4));
+  for(let j=0;j<4;j++){const i=first+j,y=636+j*21;
+    if(i===n){g.fillStyle='#12261f';g.fillRect(36,y-14,318,20);g.fillStyle='#35d6a2';g.fillRect(36,y-14,2,20)}
+    g.fillStyle='#555a66';g.fillText(i+1,48,y);g.fillStyle=/^(const|for|return)/.test(CODE[i])?'#f0a0b4':'#c9ced8';g.fillText(CODE[i],72,y)}
+  g.restore()}
+function frame(now){
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);
+  g.setTransform(S,0,0,S,(cv.width-W*S)/2,(cv.height-H*S)/2);
+  const T=now/1000,beat=1+.035*Math.pow(Math.max(0,Math.sin(T*3.6)),6);
+  if(t0===null){heart(195,315,135*beat,1,T);shimmer(NAME,535,54,1,T);
+    g.textAlign='center';g.fillStyle='#888';g.font='15px monospace';g.fillText('нажми, чтобы открыть',195,620);
+    return requestAnimationFrame(frame)}
+  const t=(now-t0)/1000,end=ease((t-14)/1.5);
+  g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#eee';g.font='15px monospace';g.globalAlpha=1-end;
+  g.fillText('для тебя',195,50);
+  for(const p of P){const k=ease((t-3.4-p.d)/2.2),a=ease((t-.8-p.d*.5));if(!a)continue;
+    g.globalAlpha=a*(.75+.25*Math.sin(now/350+p.ph));const sw=Math.sin(k*Math.PI)*26;
+    const c=t>12.2&&t<13.6&&p.c===2&&Math.abs(p.y-(560-(t-12.2)*320))<60?4:p.c;
+    g.drawImage(glyph(p.ch,c),lerp(p.sx,p.x,k)+Math.sin(p.ph+k*4)*sw-4.5,lerp(p.sy,p.y,k)-4.5,9,9)}
+  g.globalAlpha=1;
+  const up=ease((t-3.2)/3.2);
+  heart(195,lerp(315,108,up),lerp(135,22,up)*(up?1:beat),1,T);
+  garland(clamp((t-7.6)/4),t);
+  code(t,ease((t-.6)/.8)*(1-end));
+  if(end){shimmer(NAME,648,54,end,T)}
+  requestAnimationFrame(frame)}
+cv.onclick=()=>{if(t0===null||performance.now()-t0>17000){t0=performance.now();tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred('light')}};
+if(location.hash.startsWith('#t'))t0=performance.now()-1000*location.hash.slice(2);
+requestAnimationFrame(frame);
+</script></body></html>
